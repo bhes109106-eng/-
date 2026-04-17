@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>星光下的共享歌單 (完整版)</title>
+    <style>
+        :root {
+            --bg-color: #1a1a2e;
+            --text-color: #e0e0e0;
+            --accent-color: #16213e;
+            --highlight: #0f3460;
+            --btn-color: #e94560;
+        }
+
+        body {
+            font-family: '微軟正黑體', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-image: radial-gradient(circle at 10% 20%, rgb(0, 0, 0) 0%, rgb(25, 25, 40) 90.2%);
+        }
+
+        .game-wrapper {
+            width: 90%;
+            max-width: 600px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            animation: fadeIn 1s ease;
+        }
+
+        h1 {
+            color: var(--btn-color);
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        .scene-text {
+            font-size: 1.15rem;
+            line-height: 1.8;
+            margin-bottom: 40px;
+            min-height: 150px;
+            text-align: justify;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        button {
+            background: linear-gradient(45deg, var(--accent-color), var(--highlight));
+            color: white;
+            border: none;
+            padding: 18px 25px;
+            font-size: 1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+            border-left: 4px solid var(--btn-color);
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(233, 69, 96, 0.4);
+            background: var(--highlight);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .progress {
+            text-align: right;
+            font-size: 0.8rem;
+            color: #888;
+            margin-top: 20px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 結局樣式 */
+        .ending {
+            text-align: center;
+            color: #ffd700;
+            font-weight: bold;
+            font-size: 1.3rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-wrapper">
+    <h1 id="title">🎧 星光下的共享歌單</h1>
+    <div id="story-text" class="scene-text">
+        </div>
+    <div id="options" class="options-container">
+        </div>
+    <div class="progress" id="progress-indicator"></div>
+</div>
+
+<script>
+    // 完整的 20+ 場景故事數據庫
+    const story = {
+        1: {
+            text: "【場景 1】<br>放學後的圖書館，夕陽將桌子染成橘紅色。你（林安）正戴著耳機與數學題奮鬥。突然，班上最活潑的女生夏星走到你桌邊，放下手機。螢幕顯示著一個名為「❓」的空白 Spotify 歌單。她指指手機，做口型說：「幫我選歌」，然後轉身走回座位。",
+            options: [
+                { text: "A. 接受挑戰：點開歌單，準備加入一首歌曲。", next: 2 },
+                { text: "B. 感到困惑：把手機拿去還給她，說「我不懂音樂」。", next: 20 } // 導向拒絕結局
+            ]
+        },
+        2: {
+            text: "【場景 2】<br>你看著空白的歌單，手指懸在螢幕上方。這是你們第一次真正的互動。第一首歌決定了這份歌單的基調，你決定分享什麼風格？",
+            options: [
+                { text: "A. 一首無人聲的日系鋼琴曲，安靜且溫柔。", next: 3 },
+                { text: "B. 一首節奏感強烈的 Lo-fi Beats，適合專注。", next: 3 }
+            ]
+        },
+        3: {
+            text: "【場景 3】<br>你加入了歌曲。幾分鐘後，坐在遠處的夏星突然抬起頭，隔著幾排書架，對你比了一個大大的「讚」手勢，臉上帶著燦爛的笑容。你的心跳似乎漏了一拍。",
+            options: [
+                { text: "A. 害羞地低頭，假裝繼續看書。", next: 4 },
+                { text: "B. 禮貌地微笑點頭回應她。", next: 4 }
+            ]
+        },
+        4: {
+            text: "【場景 4】<br>當晚回家後，你的手機震動了一下。Spotify 通知顯示：『夏星新增了一首歌曲』。歌單名稱也被改成了「🎧 專注與律動」。她選了一首輕快的電子樂，並附註：「回禮！想睡覺的時候聽這個。」",
+            options: [
+                { text: "A. 立即試聽，並把這首歌加入自己的最愛。", next: 5 },
+                { text: "B. 先做完作業，把期待留到睡前再聽。", next: 5 }
+            ]
+        },
+        5: {
+            text: "【場景 5】<br>接下來的一個月，這成了你們的默契。沒有對話，只有音樂的交換。今天是個傾盆大雨的午後，心情有些鬱悶，你決定在歌單裡放什麼？",
+            options: [
+                { text: "A. 放入一首憂鬱的獨立民謠，表達心情。", next: 6 },
+                { text: "B. 放入一首溫暖的爵士樂，試圖驅散陰霾。", next: 6 }
+            ]
+        },
+        6: {
+            text: "【場景 6】<br>夏星幾乎是秒回。她沒有加歌，而是把歌單封面換成了一張照片——那是從教室窗戶拍出去的雨景，但她在玻璃上畫了一個滑稽的笑臉。",
+            options: [
+                { text: "A. 這讓你忍不住笑出聲，心情變好了。", next: 7 },
+                { text: "B. 你覺得她真的很細心，心裡暖暖的。", next: 7 }
+            ]
+        },
+        7: {
+            text: "【場景 7】<br>期末考週到了。圖書館的氣氛變得凝重。你看見夏星趴在桌上，看起來精疲力盡。你想用音樂為她打氣。",
+            options: [
+                { text: "A. 分享一首超燃的動漫熱血主題曲。", next: 8 },
+                { text: "B. 分享一首舒緩的白噪音海浪聲。", next: 8 }
+            ]
+        },
+        8: {
+            text: "【場景 8】<br>夏星收到通知後，轉過頭來看著你。她用口型無聲地說了兩個字。你仔細辨認，那是...",
+            options: [
+                { text: "A. 「謝、謝」", next: 9 },
+                { text: "B. 「加、油」", next: 9 }
+            ]
+        },
+        9: {
+            text: "【場景 9】<br>考完試的當天晚上，歌單突然清空了。只剩下一首新歌：《我們的夏天》。而且歌單描述更新為：「任務完成。解鎖下一階段：校門口轉角咖啡廳，今晚七點。」",
+            options: [
+                { text: "A. 心臟狂跳，立刻衝去換衣服準備赴約。", next: 10 },
+                { text: "B. 感到猶豫，這是惡作劇嗎？但在好奇心驅使下還是決定去看看。", next: 10 }
+            ]
+        },
+        10: {
+            text: "【場景 10】<br>你來到了咖啡廳。透過落地窗，你看見夏星已經坐在裡面了，她沒有戴耳機，正托著腮看著窗外。你推開門...",
+            options: [
+                { text: "A. 深吸一口氣，大步走過去打招呼。", next: 11 },
+                { text: "B. 有點緊張，輕輕走到她對面的位子坐下。", next: 11 }
+            ]
+        },
+        11: {
+            text: "【場景 11】<br>「你來啦！」夏星看見你，眼睛亮了起來。她從包包裡拿出一個 Y 型的耳機分線器，插在她的手機上。「雖然我們交換了很多歌，但還沒有『一起』聽過呢。」",
+            options: [
+                { text: "A. 接過分線器，插上自己的耳機。", next: 12 },
+                { text: "B. 笑著說：「原來這就是妳的計畫。」然後插上耳機。", next: 12 }
+            ]
+        },
+        12: {
+            text: "【場景 12】<br>音樂響起，是你們交換的第一首鋼琴曲。世界彷彿安靜下來，只剩下旋律和眼前的人。你們的距離很近，近到可以聞到她身上淡淡的檸檬香氣。",
+            options: [
+                { text: "A. 鼓起勇氣看著她的眼睛。", next: 13 },
+                { text: "B. 閉上眼睛，享受這純粹的音樂時刻。", next: 13 }
+            ]
+        },
+        13: {
+            text: "【場景 13】<br>一曲終了。夏星摘下一邊耳機，輕聲問道：「林安，你覺得這份歌單，我們可以一直更新下去嗎？」",
+            options: [
+                { text: "A. 「當然，我還有很多庫存沒拿出來呢。」", next: 14 },
+                { text: "B. 「只要妳想聽，我就會一直更新。」", next: 14 }
+            ]
+        },
+        14: {
+            text: "【場景 14】<br>離開咖啡廳時，街道上燈火通明。你們並肩走著，雖然沒有牽手，但手臂偶爾會輕輕觸碰。這是一個美好的夜晚。",
+            options: [
+                { text: "A. 主動提議：「送妳走到公車站吧？」", next: 15 },
+                { text: "B. 安靜地陪她走一段路，直到路口。", next: 15 }
+            ]
+        },
+        15: {
+            text: "【結局：共鳴的頻率】<br>公車來了，夏星跳上車，回頭對你揮手：「明天學校見，聽歌夥伴！」<br>你看著公車遠去，耳機裡還播放著那首《我們的夏天》。你知道，這不是故事的結束，而是你們青春樂章的開始。<br><br><span class='ending'>🎉 Happy Ending!</span>",
+            options: [
+                { text: "重新開始故事", next: 1 }
+            ]
+        },
+        // 分支結局：拒絕
+        20: {
+            text: "【結局：錯過的旋律】<br>夏星愣了一下，接過手機，尷尬地笑了笑：「啊，抱歉，打擾你了。」她走回座位，之後再也沒有找過你。<br>你們就像兩條平行線，短暫交錯後又各自延伸。有時候你會想，如果那天接過了手機，生活會不會有什麼不同？<br><br><span class='ending'>🥀 Normal Ending</span>",
+            options: [
+                { text: "時光倒流（重試）", next: 1 }
+            ]
+        }
+    };
+
+    const textEl = document.getElementById('story-text');
+    const optionsEl = document.getElementById('options');
+    const progressEl = document.getElementById('progress-indicator');
+
+    function renderScene(id) {
+        const scene = story[id];
+        
+        // 淡出效果
+        textEl.style.opacity = 0;
+        optionsEl.style.opacity = 0;
+
+        setTimeout(() => {
+            // 更新文字
+            textEl.innerHTML = scene.text;
+            
+            // 更新進度條
+            if(id === 15 || id === 20) {
+                progressEl.innerText = "故事結束";
+            } else {
+                progressEl.innerText = `當前進度：${id} / 15`;
+            }
+
+            // 清空並生成選項
+            optionsEl.innerHTML = '';
+            scene.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.innerText = opt.text;
+                btn.onclick = () => renderScene(opt.next);
+                optionsEl.appendChild(btn);
+            });
+
+            // 淡入效果
+            textEl.style.opacity = 1;
+            optionsEl.style.opacity = 1;
+        }, 200);
+    }
+
+    // 初始化第一場景
+    renderScene(1);
+
+</script>
+
+</body>
+</html>
